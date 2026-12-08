@@ -56,7 +56,8 @@
     font-weight:700; font-size:15px; display:flex; flex-direction:column; align-items:center;
     justify-content:center; line-height:1.2; }
   .siteBtn small { font-weight:400; font-size:10px; opacity:.9; margin-top:2px; }
-  .siteBtn:disabled { opacity:.3; }
+  a.siteBtn { text-decoration:none; text-align:center; }
+  .siteBtn.off { opacity:.3; pointer-events:none; }
   .siteBtn.visited { box-shadow:0 0 0 3px var(--card), 0 0 0 5px var(--accent); }
   .soldToggle { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--text);
     padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); }
@@ -166,7 +167,7 @@
     <h2><span id="qLabel">検索語を入力してください</span>
       <label class="soldToggle"><input type="checkbox" id="sold"> 売り切れで検索</label></h2>
     <div class="sites" id="sites"></div>
-    <p class="hint">調べたいサイトをタップするとそのサイトの検索結果へ移動します。戻ると入力した文字はそのまま残ります。</p>
+    <p class="hint">サイトをタップすると、アプリが入っていればアプリで、無ければ新しいタブで検索結果を開きます。この画面はそのまま残ります。</p>
   </section>
 
   <section>
@@ -214,8 +215,8 @@
       <summary>設定</summary>
       <div class="setRow">使うサイト：<span id="siteToggles" style="display:contents"></span></div>
       <div class="setRow">サイトの開き方：
-        <label><input type="radio" name="openMode" value="same"> この画面で移動</label>
-        <label><input type="radio" name="openMode" value="tab"> 新しいタブ</label></div>
+        <label><input type="radio" name="openMode" value="tab"> 新しいタブ</label>
+        <label><input type="radio" name="openMode" value="same"> この画面で移動</label></div>
       <div class="setRow">50音の並び：
         <label><input type="radio" name="kanaOrder" value="ltr"> あ が左</label>
         <label><input type="radio" name="kanaOrder" value="rtl"> あ が右（カーナビ式）</label></div>
@@ -290,7 +291,7 @@ let brands   = store.get('brands', DEFAULT_BRANDS);
 let enabled  = store.get('enabled', Object.fromEntries(SITES.map(s => [s.id, true])));
 let history  = store.get('history', []);
 let cat      = store.get('cat', Object.keys(brands)[0]);
-let openMode = store.get('openMode', 'same');
+let openMode = store.get('openMode2', 'tab'); // 既定は新しいタブ（2026-12-09 変更。旧キー openMode は使わない）
 let kanaOrder = store.get('kanaOrder', 'ltr');
 let editMode = false;
 
@@ -324,27 +325,30 @@ function renderSites() {
   $('qLabel').textContent = q ? `「${q}」を調べる` : '検索語を入力してください';
   $('sites').innerHTML = '';
   SITES.filter(s => enabled[s.id]).forEach(s => {
-    const b = document.createElement('button');
-    b.className = 'siteBtn' + (vis.includes(s.id) ? ' visited' : '');
+    // 本物のリンク(<a>)にする：iPhoneではリンクのタップだと、アプリが入っていればアプリが開き、
+    // 無ければ新しいタブでWebが開く（JavaScriptでの移動だとアプリが開かないことがある）
+    const b = document.createElement('a');
+    b.className = 'siteBtn' + (vis.includes(s.id) ? ' visited' : '') + (q ? '' : ' off');
     b.style.background = s.color;
-    b.disabled = !q;
+    if (q) {
+      b.href = linkFor(s);
+      if (openMode === 'tab') { b.target = '_blank'; b.rel = 'noopener'; }
+    } else b.setAttribute('aria-disabled', 'true');
     const label = s.id === 'aucfan' ? '過去相場'
       : !soldEl.checked ? '販売中'
       : s.sold ? '売り切れ' : '販売中※';
     b.innerHTML = `${s.name}<small>${label}</small>`;
-    b.onclick = () => go(s);
+    b.onclick = () => visit(s);
     $('sites').appendChild(b);
   });
 }
 
-function go(s) {
+// リンクを開いた記録（履歴・開いたサイトの枠）。移動そのものはリンクに任せる
+function visit(s) {
   const q = query(); if (!q) return;
   addHistory(q);
   store.set('visited', { q, ids: [...new Set([...visitedIds(), s.id])] });
-  const url = linkFor(s);
-  renderSites();
-  if (openMode === 'tab') window.open(url, '_blank');
-  else location.href = url;
+  setTimeout(renderSites, 300); // タップ中のリンクを作り直さないよう少し待つ
 }
 
 soldEl.addEventListener('change', () => { store.set('sold', soldEl.checked); renderSites(); });
@@ -767,7 +771,7 @@ function renderSettings() {
   });
   document.querySelectorAll('input[name=openMode]').forEach(r => {
     r.checked = r.value === openMode;
-    r.onchange = () => { openMode = r.value; store.set('openMode', openMode); };
+    r.onchange = () => { openMode = r.value; store.set('openMode2', openMode); renderSites(); };
   });
   document.querySelectorAll('input[name=kanaOrder]').forEach(r => {
     r.checked = r.value === kanaOrder;
