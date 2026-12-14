@@ -70,6 +70,12 @@
     background:var(--bg); color:var(--text); font-size:13px; }
   .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  /* 検索履歴（検索欄の下に開く。件数が多いときはこの中でスクロール） */
+  .histBtn { font-size:14px; font-weight:700; font-family:inherit; }
+  .histBtn.on { background:var(--accent); color:#fff; }
+  .histPanel { margin-top:8px; max-height:35vh; overflow-y:auto; }
+  .histHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+    font-size:13px; font-weight:700; color:var(--sub); }
   .chip { border:none; border-radius:999px; padding:7px 11px; font-size:14px;
     background:var(--chip); color:var(--chip-text); }
   .chip .x { margin-left:6px; color:var(--danger); font-weight:700; }
@@ -159,7 +165,13 @@
       autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
     <button type="button" class="iconBtn" id="mic" aria-label="音声入力">🎤</button>
     <button type="button" class="iconBtn" id="clear" aria-label="クリア">✕</button>
+    <button type="button" class="iconBtn histBtn" id="toggleHist" aria-label="検索履歴" aria-expanded="false" aria-controls="histPanel">履歴</button>
   </form>
+  <!-- 検索履歴：ふだんは隠し、「履歴」ボタンで開閉 -->
+  <div class="histPanel" id="histPanel" hidden>
+    <div class="histHead">検索履歴 <button type="button" class="smallBtn" id="clearHist">消去</button></div>
+    <div class="chips" id="hist"></div>
+  </div>
 </header>
 
 <main>
@@ -179,11 +191,6 @@
       <button class="smallBtn" id="addBrand">追加</button>
     </div>
     <p class="hint">タップ＝検索欄に追加／長押し＝検索欄を置き換え</p>
-  </section>
-
-  <section>
-    <h2>検索履歴 <button class="smallBtn" id="clearHist">消去</button></h2>
-    <div class="chips" id="hist"></div>
   </section>
 
   <section id="calcSection">
@@ -589,11 +596,18 @@ function renderHistory() {
   $('hist').innerHTML = history.length ? '' : '<span class="empty">まだありません</span>';
   history.forEach(h => {
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = h;
-    b.onclick = () => insertWord(h, true);
+    b.onclick = () => { insertWord(h, true); showHistory(false); };
     $('hist').appendChild(b);
   });
 }
 $('clearHist').onclick = () => { history = []; store.set('history', history); renderHistory(); };
+// 履歴はふだん隠し、ボタンを押したときだけ表示する（開き直すと閉じた状態に戻る）
+function showHistory(open) {
+  $('histPanel').hidden = !open;
+  $('toggleHist').classList.toggle('on', open);
+  $('toggleHist').setAttribute('aria-expanded', open);
+}
+$('toggleHist').onclick = () => showHistory($('histPanel').hidden);
 
 // ================= 利益計算 =================
 // 利益 = 販売価格 − 手数料(販売価格×率、1円未満切り捨て) − 送料 − 仕入れ値
