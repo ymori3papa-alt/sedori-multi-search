@@ -82,6 +82,7 @@
   .smallBtn { font-size:12px; padding:4px 10px; border-radius:8px; border:1px solid var(--line);
     background:var(--bg); color:var(--text); }
   .addRow { display:flex; gap:6px; margin-top:8px; }
+  .addRow[hidden] { display:none; } /* display:flex が hidden 属性を打ち消すため */
   .addRow input { flex:1; min-width:0; padding:8px; font-size:16px; border-radius:8px;
     border:1px solid var(--line); background:var(--bg); color:var(--text); }
   .hint { font-size:11px; color:var(--sub); margin:6px 0 0; line-height:1.5; }
