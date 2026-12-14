@@ -76,8 +76,13 @@
   .histPanel { margin-top:8px; max-height:35vh; overflow-y:auto; }
   .histHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
     font-size:13px; font-weight:700; color:var(--sub); }
+  .histActions { display:flex; gap:12px; }
+  .histActions button:disabled { opacity:.4; }
+  .smallBtn.danger { background:var(--danger); border-color:var(--danger); color:#fff; }
   .chip { border:none; border-radius:999px; padding:7px 11px; font-size:14px;
     background:var(--chip); color:var(--chip-text); }
+  .chip.sel { background:var(--danger); color:#fff; }
+  .chip.sel::before { content:'✓ '; }
   .chip .x { margin-left:6px; color:var(--danger); font-weight:700; }
   .smallBtn { font-size:12px; padding:4px 10px; border-radius:8px; border:1px solid var(--line);
     background:var(--bg); color:var(--text); }
@@ -170,7 +175,13 @@
   </form>
   <!-- 検索履歴：ふだんは隠し、「履歴」ボタンで開閉 -->
   <div class="histPanel" id="histPanel" hidden>
-    <div class="histHead">検索履歴 <button type="button" class="smallBtn" id="clearHist">消去</button></div>
+    <div class="histHead"><span id="histTitle">検索履歴</span>
+      <span class="histActions">
+        <button type="button" class="smallBtn" id="selHist">選択して削除</button>
+        <button type="button" class="smallBtn" id="clearHist">全削除</button>
+        <button type="button" class="smallBtn danger" id="delSelHist" hidden>削除</button>
+        <button type="button" class="smallBtn" id="cancelSelHist" hidden>やめる</button>
+      </span></div>
     <div class="chips" id="hist"></div>
   </div>
 </header>
@@ -593,20 +604,51 @@ function addHistory(q) {
   history = [q, ...history.filter(h => h !== q)].slice(0, 30);
   store.set('history', history); renderHistory();
 }
+let histSel = null; // 選択削除中は選んだ語の Set、それ以外は null
 function renderHistory() {
   $('hist').innerHTML = history.length ? '' : '<span class="empty">まだありません</span>';
   history.forEach(h => {
-    const b = document.createElement('button'); b.className = 'chip'; b.textContent = h;
-    b.onclick = () => { insertWord(h, true); showHistory(false); };
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = h;
+    b.className = 'chip' + (histSel?.has(h) ? ' sel' : '');
+    if (histSel) b.setAttribute('aria-pressed', histSel.has(h));
+    b.onclick = () => {
+      if (!histSel) { insertWord(h, true); showHistory(false); return; }
+      // 一覧を作り直すとスクロール位置が戻るので、押したボタンだけ切り替える
+      const on = !histSel.has(h);
+      on ? histSel.add(h) : histSel.delete(h);
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on);
+      renderHistActions();
+    };
     $('hist').appendChild(b);
   });
+  renderHistActions();
 }
-$('clearHist').onclick = () => { history = []; store.set('history', history); renderHistory(); };
+function renderHistActions() {
+  const selecting = !!histSel;
+  $('histTitle').textContent = selecting ? '消す履歴をタップ' : '検索履歴';
+  $('selHist').hidden = $('clearHist').hidden = selecting;
+  $('delSelHist').hidden = $('cancelSelHist').hidden = !selecting;
+  $('selHist').disabled = $('clearHist').disabled = !history.length;
+  $('delSelHist').disabled = !histSel?.size;
+  $('delSelHist').textContent = histSel?.size ? `削除（${histSel.size}件）` : '削除';
+}
+$('selHist').onclick = () => { histSel = new Set(); renderHistory(); };
+$('cancelSelHist').onclick = () => { histSel = null; renderHistory(); };
+$('delSelHist').onclick = () => {
+  history = history.filter(h => !histSel.has(h));
+  histSel = null; store.set('history', history); renderHistory();
+};
+$('clearHist').onclick = () => {
+  if (!confirm(`検索履歴 ${history.length} 件をすべて削除しますか？`)) return;
+  history = []; store.set('history', history); renderHistory();
+};
 // 履歴はふだん隠し、ボタンを押したときだけ表示する（開き直すと閉じた状態に戻る）
 function showHistory(open) {
   $('histPanel').hidden = !open;
   $('toggleHist').classList.toggle('on', open);
   $('toggleHist').setAttribute('aria-expanded', open);
+  if (!open && histSel) { histSel = null; renderHistory(); } // 閉じたら選択はやめる
 }
 $('toggleHist').onclick = () => showHistory($('histPanel').hidden);
 
