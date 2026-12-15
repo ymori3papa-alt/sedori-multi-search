@@ -271,10 +271,10 @@ const SITES = [
     url: q => `https://aucfan.com/search1/q-~${eucHex(q)}/`,
     sold: q => `https://aucfan.com/search1/q-~${eucHex(q)}/` },
   // 一般のWeb検索（売り切れの区別なし）
-  { id:'yahoo', name:'Yahoo!検索', color:'#ff0033', label:'Web検索',
-    url: q => `https://search.yahoo.co.jp/search?p=${enc(q)}`, sold: null },
   { id:'google', name:'Google', color:'linear-gradient(90deg, #ea4335 0 33.3%, #fbbc04 33.3% 66.6%, #34a853 66.6%)', textColor:'#111', label:'Web検索',
     url: q => `https://www.google.com/search?q=${enc(q)}`, sold: null },
+  { id:'yahoo', name:'Yahoo!検索', color:'#ff0033', label:'Web検索',
+    url: q => `https://search.yahoo.co.jp/search?p=${enc(q)}`, sold: null },
 ];
 
 // オークファンは検索語を EUC-JP の16進数でURLに入れる必要がある。
