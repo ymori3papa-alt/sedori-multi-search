@@ -271,9 +271,9 @@ const SITES = [
     url: q => `https://aucfan.com/search1/q-~${eucHex(q)}/`,
     sold: q => `https://aucfan.com/search1/q-~${eucHex(q)}/` },
   // 一般のWeb検索（売り切れの区別なし）
-  { id:'yahoo', name:'Yahoo!検索', color:'#6d28d9', label:'Web検索',
+  { id:'yahoo', name:'Yahoo!検索', color:'#ff0033', label:'Web検索',
     url: q => `https://search.yahoo.co.jp/search?p=${enc(q)}`, sold: null },
-  { id:'google', name:'Google', color:'#1a73e8', label:'Web検索',
+  { id:'google', name:'Google', color:'linear-gradient(90deg, #ea4335 0 33.3%, #fbbc04 33.3% 66.6%, #34a853 66.6%)', textColor:'#111', label:'Web検索',
     url: q => `https://www.google.com/search?q=${enc(q)}`, sold: null },
 ];
 
@@ -355,6 +355,7 @@ function renderSites() {
     const b = document.createElement('a');
     b.className = 'siteBtn' + (vis.includes(s.id) ? ' visited' : '') + (q ? '' : ' off');
     b.style.background = s.color;
+    if (s.textColor) b.style.color = s.textColor; // 黄色の上でも読める文字色
     if (q) {
       b.href = linkFor(s);
       if (openMode === 'tab') { b.target = '_blank'; b.rel = 'noopener'; }
