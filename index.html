@@ -270,6 +270,11 @@ const SITES = [
   { id:'aucfan', name:'オークファン', color:'#0f766e',
     url: q => `https://aucfan.com/search1/q-~${eucHex(q)}/`,
     sold: q => `https://aucfan.com/search1/q-~${eucHex(q)}/` },
+  // 一般のWeb検索（売り切れの区別なし）
+  { id:'yahoo', name:'Yahoo!検索', color:'#6d28d9', label:'Web検索',
+    url: q => `https://search.yahoo.co.jp/search?p=${enc(q)}`, sold: null },
+  { id:'google', name:'Google', color:'#1a73e8', label:'Web検索',
+    url: q => `https://www.google.com/search?q=${enc(q)}`, sold: null },
 ];
 
 // オークファンは検索語を EUC-JP の16進数でURLに入れる必要がある。
@@ -307,7 +312,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 let brands   = store.get('brands', DEFAULT_BRANDS);
-let enabled  = store.get('enabled', Object.fromEntries(SITES.map(s => [s.id, true])));
+// 保存済みの設定に無いサイト（あとから追加したもの）は ON にする
+let enabled  = { ...Object.fromEntries(SITES.map(s => [s.id, true])), ...store.get('enabled', {}) };
 let history  = store.get('history', []);
 let cat      = store.get('cat', Object.keys(brands)[0]);
 let openMode = store.get('openMode2', 'tab'); // 既定は新しいタブ（2026-12-09 変更。旧キー openMode は使わない）
@@ -353,7 +359,8 @@ function renderSites() {
       b.href = linkFor(s);
       if (openMode === 'tab') { b.target = '_blank'; b.rel = 'noopener'; }
     } else b.setAttribute('aria-disabled', 'true');
-    const label = s.id === 'aucfan' ? '過去相場'
+    const label = s.label ? s.label
+      : s.id === 'aucfan' ? '過去相場'
       : !soldEl.checked ? '販売中'
       : s.sold ? '売り切れ' : '販売中※';
     b.innerHTML = `${s.name}<small>${label}</small>`;
