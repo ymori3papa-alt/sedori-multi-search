@@ -264,6 +264,8 @@ const SITES = [
   { id:'yfrima', name:'Yahoo!フリマ', color:'#ff0033',
     url: q => `https://paypayfleamarket.yahoo.co.jp/search/${enc(q)}`,
     sold: null }, // URLでの売り切れ絞り込み不可（サイト上の「販売状況」で絞る）
+  { id:'amazon', name:'アマゾン', color:'#ff9900', textColor:'#111',
+    url: q => `https://www.amazon.co.jp/s?k=${enc(q)}`, sold: null },
   { id:'rakuma', name:'ラクマ', color:'#c2185b',
     url: q => `https://fril.jp/s?query=${enc(q)}`,
     sold: q => `https://fril.jp/s?query=${enc(q)}&transaction=soldout` },
