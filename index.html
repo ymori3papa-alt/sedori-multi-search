@@ -299,12 +299,12 @@ function eucHex(s) {
 }
 
 const DEFAULT_BRANDS = {
-  'バッグ': ['LONGCHAMP','PORTER','COACH','agnes b. VOYAGE','Herve Chapelier','marimekko','STATE OF ESCAPE','カステルバジャック','PRADA'],
-  'レディース': ['TOCCA','23区','FOXEY','PLEATS PLEASE','JIL SANDER','SEA NEW YORK',"Alessandro dell'Acqua",'バーバリーブルーレーベル','エムズグレイシー','YOKO CHAN','ANAYI','自由区','Krone','Barbaro'],
+  '家電・ホビー': ['SONY','Panasonic','Nintendo','BANDAI','タカラトミー','Canon','Nikon','dyson'],
+  '時計': ['G-SHOCK','SEIKO','CITIZEN','CASIO'],
   'スポーツ': ['THE NORTH FACE','patagonia','Columbia','NIKE','adidas','Ralph Lauren','Champion','BURBERRY','STUSSY','Carhartt','Supreme','A BATHING APE'],
   '靴': ['DIANA','REGAL','NIKE','adidas','New Balance'],
-  '時計': ['G-SHOCK','SEIKO','CITIZEN','CASIO'],
-  '家電・ホビー': ['SONY','Panasonic','Nintendo','BANDAI','タカラトミー','Canon','Nikon','dyson'],
+  'バッグ': ['LONGCHAMP','PORTER','COACH','agnes b. VOYAGE','Herve Chapelier','marimekko','STATE OF ESCAPE','カステルバジャック','PRADA'],
+  'レディース': ['TOCCA','23区','FOXEY','PLEATS PLEASE','JIL SANDER','SEA NEW YORK',"Alessandro dell'Acqua",'バーバリーブルーレーベル','エムズグレイシー','YOKO CHAN','ANAYI','自由区','Krone','Barbaro'],
   'キーワード': ['ワンピース','ショルダーバッグ','トートバッグ','ダウン','フリース','パンプス','未使用','タグ付き','美品'],
 };
 
@@ -314,6 +314,9 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 let brands   = store.get('brands', DEFAULT_BRANDS);
+// 編集して保存した内容はそのままに、カテゴリの並びだけ DEFAULT_BRANDS の順に揃える
+brands = Object.fromEntries([...new Set([...Object.keys(DEFAULT_BRANDS), ...Object.keys(brands)])]
+  .filter(c => brands[c]).map(c => [c, brands[c]]));
 // 保存済みの設定に無いサイト（あとから追加したもの）は ON にする
 let enabled  = { ...Object.fromEntries(SITES.map(s => [s.id, true])), ...store.get('enabled', {}) };
 let history  = store.get('history', []);
